@@ -27,6 +27,9 @@ add_library(pageforge_core
   src/trace.cpp
   src/buffer_pool.cpp
   src/lru.cpp
+  src/clock.cpp
+  src/lru2.cpp
+  src/arc.cpp
   src/policy_factory.cpp
 )
 target_include_directories(pageforge_core PUBLIC

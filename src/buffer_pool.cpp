@@ -25,6 +25,7 @@ void BufferPool::Access(PageId page, AccessKind kind) {
   } else {
     // Miss: load the page, evicting first if the pool is full.
     ++stats_.misses;
+    policy_.OnMiss(page);
     if (resident_.size() >= frames_) {
       const PageId victim = policy_.Evict();
       ++stats_.evictions;

@@ -1,7 +1,7 @@
 // sim: buffer-pool replacement-policy simulator (brief, Section 2).
 //
 //   ./sim <trace_file> <frames> <policy>
-//   policy = lru | clock | lru2 | arc   (Part 1 implements lru)
+//   policy = lru | clock | lru2 | arc
 //
 // Prints exactly one line the instructor's script can compare:
 //   <policy>,<frames>,<hits>,<misses>,<evictions>,<writebacks>,<hit_ratio>
@@ -59,12 +59,7 @@ int main(int argc, char** argv) {
     return 2;
   }
 
-  auto policy = pageforge::MakePolicy(policy_name);
-  if (!policy) {
-    std::fprintf(stderr, "error: policy \"%s\" is not implemented yet (Part 2)\n",
-                 policy_name.c_str());
-    return 2;
-  }
+  auto policy = pageforge::MakePolicy(policy_name, frames);
 
   try {
     const auto trace = pageforge::ReadTraceFile(trace_path);
