@@ -55,8 +55,10 @@ if(PAGEFORGE_BUILD_TESTS)
   FetchContent_MakeAvailable(googletest)
 
   enable_testing()
-  add_executable(pageforge_tests tests/test_part1.cpp)
+  add_executable(pageforge_tests tests/test_part1.cpp tests/test_part2.cpp)
   target_link_libraries(pageforge_tests PRIVATE pageforge_core GTest::gtest_main)
+  target_compile_definitions(pageforge_tests PRIVATE
+    PAGEFORGE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
 
   include(GoogleTest)
   gtest_discover_tests(pageforge_tests)
