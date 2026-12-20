@@ -33,6 +33,7 @@ add_library(pageforge_core
   src/policy_factory.cpp
   src/ops.cpp
   src/extendible_hash.cpp
+  src/bplus_tree.cpp
 )
 target_include_directories(pageforge_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -63,7 +64,7 @@ if(PAGEFORGE_BUILD_TESTS)
 
   enable_testing()
   add_executable(pageforge_tests tests/test_part1.cpp tests/test_part2.cpp
-                 tests/test_part3.cpp)
+                 tests/test_part3.cpp tests/test_part4.cpp)
   target_link_libraries(pageforge_tests PRIVATE pageforge_core GTest::gtest_main)
   target_compile_definitions(pageforge_tests PRIVATE
     PAGEFORGE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")

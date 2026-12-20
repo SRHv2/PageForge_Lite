@@ -5,16 +5,18 @@
 //
 // Prints two lines: the structure line, then the usual buffer pool line.
 //   hash,<global_depth>,<buckets>,<splits>,<doublings>,<gets_found>,<accesses>
+//   btree,<height>,<nodes>,<leaf_splits>,<internal_splits>,<gets_found>,
+//         <range_keys>,<accesses>
 //   <policy>,<frames>,<hits>,<misses>,<evictions>,<writebacks>,<hit_ratio>
 // With --dump it first prints every page access as "<page_id> <R|W>".
-//
-// Part 3 implements the hash index; "btree" is added by Part 4.
 
 #include <cstdio>
 #include <exception>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
+#include "pageforge/bplus_tree.h"
 #include "pageforge/buffer_pool.h"
 #include "pageforge/extendible_hash.h"
 #include "pageforge/ops.h"
@@ -28,6 +30,12 @@ int Usage(const char* prog) {
                "  policy = lru | clock | lru2 | arc\n",
                prog);
   return 2;
+}
+
+void PrintDump(const std::vector<pageforge::TraceEntry>& log) {
+  for (const auto& a : log) {
+    std::printf("%lld %c\n", a.page, pageforge::AccessKindChar(a.kind));
+  }
 }
 
 // Parses a strictly positive frame count. Returns 0 on failure.
@@ -60,37 +68,45 @@ int main(int argc, char** argv) {
     std::fprintf(stderr, "error: unknown policy \"%s\"\n", policy_name.c_str());
     return 2;
   }
-  if (index_name == "btree") {
-    std::fprintf(stderr, "error: btree is not implemented yet (Part 4)\n");
-    return 2;
-  }
-  if (index_name != "hash") return Usage(argv[0]);
+  if (index_name != "hash" && index_name != "btree") return Usage(argv[0]);
 
   try {
     const auto ops = pageforge::ReadOpsFile(ops_path);
     auto policy = pageforge::MakePolicy(policy_name, frames);
     pageforge::BufferPool pool(frames, *policy);
-    pageforge::ExtendibleHash index(pool);
 
-    for (const auto& op : ops) {
-      switch (op.type) {
-        case 'I': index.Insert(op.key); break;
-        case 'G': index.Get(op.key); break;
-        case 'D': index.Delete(op.key); break;
-        default:
-          throw std::runtime_error("range scan is not supported by the hash index");
+    if (index_name == "hash") {
+      pageforge::ExtendibleHash index(pool);
+      for (const auto& op : ops) {
+        switch (op.type) {
+          case 'I': index.Insert(op.key); break;
+          case 'G': index.Get(op.key); break;
+          case 'D': index.Delete(op.key); break;
+          default:
+            throw std::runtime_error(
+                "range scan is not supported by the hash index");
+        }
       }
-    }
-
-    if (dump) {
-      for (const auto& a : index.log()) {
-        std::printf("%lld %c\n", a.page, pageforge::AccessKindChar(a.kind));
+      if (dump) PrintDump(index.log());
+      std::printf("hash,%d,%d,%d,%d,%d,%lld\n", index.global_depth(),
+                  index.buckets(), index.splits(), index.doublings(),
+                  index.gets_found(), index.accesses());
+    } else {
+      pageforge::BPlusTree index(pool);
+      for (const auto& op : ops) {
+        switch (op.type) {
+          case 'I': index.Insert(op.key); break;
+          case 'G': index.Get(op.key); break;
+          case 'D': index.Delete(op.key); break;
+          case 'S': index.RangeScan(op.key, op.hi); break;
+          default: throw std::runtime_error("unknown operation");
+        }
       }
+      if (dump) PrintDump(index.log());
+      std::printf("btree,%d,%d,%d,%d,%d,%lld,%lld\n", index.height(),
+                  index.nodes(), index.leaf_splits(), index.internal_splits(),
+                  index.gets_found(), index.range_keys(), index.accesses());
     }
-
-    std::printf("hash,%d,%d,%d,%d,%d,%lld\n", index.global_depth(),
-                index.buckets(), index.splits(), index.doublings(),
-                index.gets_found(), index.accesses());
 
     const auto& s = pool.stats();
     std::printf("%s,%zu,%lld,%lld,%lld,%lld,%.4f\n", policy_name.c_str(), frames,
