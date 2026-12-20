@@ -41,5 +41,5 @@ global depth 3, 4 buckets (p1, p2, p3, p4), 2 splits, 2 doublings,
 hash,3,4,2,2,1,30
 ```
 
-The 30 accesses in order are `data/expected/idx_tiny_hash_page_accesses.txt`.
+The 30 accesses in order are `expected/idx_tiny_hash_page_accesses.txt`.
 p2 keeps local depth 1 the whole time, so 4 directory entries point to it.

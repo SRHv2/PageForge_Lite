@@ -67,7 +67,8 @@ if(PAGEFORGE_BUILD_TESTS)
                  tests/test_part3.cpp tests/test_part4.cpp)
   target_link_libraries(pageforge_tests PRIVATE pageforge_core GTest::gtest_main)
   target_compile_definitions(pageforge_tests PRIVATE
-    PAGEFORGE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+    PAGEFORGE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/traces"
+    PAGEFORGE_EXPECTED_DIR="${CMAKE_CURRENT_SOURCE_DIR}/expected")
 
   include(GoogleTest)
   gtest_discover_tests(pageforge_tests)

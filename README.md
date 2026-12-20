@@ -45,7 +45,7 @@ It prints exactly one line:
 brief's Table 5 for `tiny.trace` with 3 frames:
 
 ```
-$ ./build/sim data/tiny.trace 3 lru
+$ ./build/sim traces/tiny.trace 3 lru
 lru,3,4,20,17,4,0.1667
 ```
 
@@ -67,15 +67,15 @@ arc,3,6,18,15,4,0.2500
 It prints the structure line, then the same buffer-pool line as `sim`.
 `--dump` first prints every page access as `<page_id> <R|W>`. For both tiny
 files the structure line is the one the brief requires, and the dump matches
-`data/expected/idx_tiny_hash_page_accesses.txt` and
-`data/expected/idx_tiny_btree_page_accesses.txt` line by line:
+`expected/idx_tiny_hash_page_accesses.txt` and
+`expected/idx_tiny_btree_page_accesses.txt` line by line:
 
 ```
-$ ./build/index_sim data/idx_tiny_hash.ops hash 3 lru
+$ ./build/index_sim traces/idx_tiny_hash.ops hash 3 lru
 hash,3,4,2,2,1,30
 lru,3,24,6,3,3,0.8000
 
-$ ./build/index_sim data/idx_tiny_btree.ops btree 3 lru
+$ ./build/index_sim traces/idx_tiny_btree.ops btree 3 lru
 btree,3,9,5,1,1,8,56
 lru,3,39,17,14,9,0.6964
 ```
@@ -116,7 +116,8 @@ include/pageforge/   public headers
 src/                 implementations, the `sim` CLI (sim_main.cpp) and the
                      `index_sim` CLI (index_sim_main.cpp)
 tests/               GoogleTest suite
-data/                supplied traces and operation files, with expected/
+traces/              supplied traces and operation files (brief, Section 4)
+expected/            expected --dump page-access sequences for the tiny index files
 docs/                arc_tiny_walkthrough.md: ARC's lists after every tiny.trace access
                      hash_tiny_walkthrough.md: the hash index after every tiny op
 ```

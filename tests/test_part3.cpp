@@ -118,7 +118,7 @@ TEST(ExtendibleHash, TinyDumpMatchesExpectedFile) {
   ExtendibleHash index(pool);
   RunTinyOps(index);
   const auto want =
-      pageforge::ReadTraceFile(kData + "/expected/idx_tiny_hash_page_accesses.txt");
+      pageforge::ReadTraceFile(std::string(PAGEFORGE_EXPECTED_DIR) + "/idx_tiny_hash_page_accesses.txt");
   ASSERT_EQ(index.log().size(), want.size());
   for (std::size_t i = 0; i < want.size(); ++i) {
     EXPECT_EQ(index.log()[i].page, want[i].page) << "access " << i;

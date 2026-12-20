@@ -159,7 +159,7 @@ TEST(BPlusTree, TinyDumpMatchesExpectedFile) {
   BPlusTree index(pool);
   RunOps(index, "idx_tiny_btree.ops");
   ExpectLog(index, pageforge::ReadTraceFile(
-                       kData + "/expected/idx_tiny_btree_page_accesses.txt"));
+                       std::string(PAGEFORGE_EXPECTED_DIR) + "/idx_tiny_btree_page_accesses.txt"));
 }
 
 TEST(BPlusTree, EveryAccessGoesThroughThePool) {
