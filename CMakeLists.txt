@@ -31,6 +31,8 @@ add_library(pageforge_core
   src/lru2.cpp
   src/arc.cpp
   src/policy_factory.cpp
+  src/ops.cpp
+  src/extendible_hash.cpp
 )
 target_include_directories(pageforge_core PUBLIC
   ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -40,6 +42,11 @@ target_include_directories(pageforge_core PUBLIC
 
 add_executable(sim src/sim_main.cpp)
 target_link_libraries(sim PRIVATE pageforge_core)
+
+# ---- index_sim executable ------------------------------------------------
+
+add_executable(index_sim src/index_sim_main.cpp)
+target_link_libraries(index_sim PRIVATE pageforge_core)
 
 # ---- Tests ---------------------------------------------------------------
 
@@ -55,7 +62,8 @@ if(PAGEFORGE_BUILD_TESTS)
   FetchContent_MakeAvailable(googletest)
 
   enable_testing()
-  add_executable(pageforge_tests tests/test_part1.cpp tests/test_part2.cpp)
+  add_executable(pageforge_tests tests/test_part1.cpp tests/test_part2.cpp
+                 tests/test_part3.cpp)
   target_link_libraries(pageforge_tests PRIVATE pageforge_core GTest::gtest_main)
   target_compile_definitions(pageforge_tests PRIVATE
     PAGEFORGE_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
