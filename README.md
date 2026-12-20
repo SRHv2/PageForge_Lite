@@ -8,7 +8,7 @@ A C++17 buffer-pool and index simulator (Advanced DBMS project).
 |------|------|-------|-------|
 | 1 | Simulator core and LRU | 15 | **done** |
 | 2 | Clock, LRU-2, ARC | 25 | **done** |
-| 3 | Extendible hash index | 15 | pending |
+| 3 | Extendible hash index | 15 | **done** |
 | 4 | B+tree index | 20 | pending |
 | 5 | Experiment and report | 25 | pending |
 
@@ -58,6 +58,24 @@ lru2,3,9,15,12,3,0.3750
 arc,3,6,18,15,4,0.2500
 ```
 
+## Run the index simulator
+
+```bash
+./build/index_sim <ops_file> <hash|btree> <frames> <policy> [--dump]
+```
+
+It prints the structure line, then the same buffer-pool line as `sim`.
+`--dump` first prints every page access as `<page_id> <R|W>`. Part 3 adds
+`hash`; `btree` is reserved for Part 4. For the tiny hash file the structure
+line is the one the brief requires, and the dump matches
+`data/expected/idx_tiny_hash_page_accesses.txt` line by line:
+
+```
+$ ./build/index_sim data/idx_tiny_hash.ops hash 3 lru
+hash,3,4,2,2,1,30
+lru,3,24,6,3,3,0.8000
+```
+
 ## Tests
 
 ```bash
@@ -66,7 +84,9 @@ ctest --test-dir build            # or: ./build/pageforge_tests
 
 The suite covers the trace reader, the buffer-pool counting rules, each policy
 on its own (Clock's hand, LRU-2's ordering, ARC's lists and p), and the
-end-to-end `tiny.trace` result from Table 5 for all four policies.
+end-to-end `tiny.trace` result from Table 5 for all four policies, and the
+extendible hash (start state, the accesses of each operation, splits with and
+without doubling, and the tiny hash structure line and `--dump` sequence).
 
 ## Layout
 
@@ -81,10 +101,14 @@ include/pageforge/   public headers
   buffer_pool.h      fixed-size pool, counting, the shared Access() loop
   trace.h            trace-file reader
   policy_factory.h   name -> policy
-src/                 implementations and the `sim` CLI (sim_main.cpp)
+  ops.h              operations-file reader (I / G / D / S)
+  extendible_hash.h  extendible hash index
+src/                 implementations, the `sim` CLI (sim_main.cpp) and the
+                     `index_sim` CLI (index_sim_main.cpp)
 tests/               GoogleTest suite
 data/                supplied traces and operation files, with expected/
 docs/                arc_tiny_walkthrough.md: ARC's lists after every tiny.trace access
+                     hash_tiny_walkthrough.md: the hash index after every tiny op
 ```
 
 ## Design notes (Part 1)
@@ -124,3 +148,23 @@ docs/                arc_tiny_walkthrough.md: ARC's lists after every tiny.trace
   T1 or T2. See `docs/arc_tiny_walkthrough.md`.
 - `MakePolicy(name, frames)` now takes the frame count, which Clock (ring size)
   and ARC (c) need.
+
+## Design notes (Part 3)
+
+- **`ExtendibleHash`** keeps the real keys in plain vectors: a `directory_`
+  (entry -> bucket index) and a list of `Bucket {page, local_depth, keys}`.
+  The buffer pool never sees keys, only page ids.
+- Every page touch goes through one private helper, `Touch(page, R|W)`. It
+  calls `BufferPool::Access()` (so the pool and policies are reused unchanged)
+  and appends the access to `log()`. `accesses` is the log's length and
+  `--dump` simply prints the log.
+- **Insert** is a loop: R directory; if the key is there or the bucket has room,
+  W bucket and stop; otherwise `Split()` and go round again. One insert can
+  therefore split more than once, as key 20 does in the tiny file.
+- **Split** follows the brief's order: double the directory if local depth ==
+  global depth (the new half copies the old half); give the new bucket the next
+  page id; move keys whose bit `local_depth` is 1; repoint directory entries
+  that had that bit set; both buckets get local depth + 1; then W old bucket,
+  W new bucket, W directory.
+- **Delete** never merges buckets or shrinks the directory (brief, Table 3).
+- See `docs/hash_tiny_walkthrough.md` for the index after every tiny operation.
