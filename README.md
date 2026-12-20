@@ -9,7 +9,7 @@ A C++17 buffer-pool and index simulator (Advanced DBMS project).
 | 1 | Simulator core and LRU | 15 | **done** |
 | 2 | Clock, LRU-2, ARC | 25 | **done** |
 | 3 | Extendible hash index | 15 | **done** |
-| 4 | B+tree index | 20 | pending |
+| 4 | B+tree index | 20 | **done** |
 | 5 | Experiment and report | 25 | pending |
 
 ## Build
@@ -65,16 +65,22 @@ arc,3,6,18,15,4,0.2500
 ```
 
 It prints the structure line, then the same buffer-pool line as `sim`.
-`--dump` first prints every page access as `<page_id> <R|W>`. Part 3 adds
-`hash`; `btree` is reserved for Part 4. For the tiny hash file the structure
-line is the one the brief requires, and the dump matches
-`data/expected/idx_tiny_hash_page_accesses.txt` line by line:
+`--dump` first prints every page access as `<page_id> <R|W>`. For both tiny
+files the structure line is the one the brief requires, and the dump matches
+`data/expected/idx_tiny_hash_page_accesses.txt` and
+`data/expected/idx_tiny_btree_page_accesses.txt` line by line:
 
 ```
 $ ./build/index_sim data/idx_tiny_hash.ops hash 3 lru
 hash,3,4,2,2,1,30
 lru,3,24,6,3,3,0.8000
+
+$ ./build/index_sim data/idx_tiny_btree.ops btree 3 lru
+btree,3,9,5,1,1,8,56
+lru,3,39,17,14,9,0.6964
 ```
+
+The hash index rejects `S` (range scan) operations with an error.
 
 ## Tests
 
@@ -86,7 +92,10 @@ The suite covers the trace reader, the buffer-pool counting rules, each policy
 on its own (Clock's hand, LRU-2's ordering, ARC's lists and p), and the
 end-to-end `tiny.trace` result from Table 5 for all four policies, and the
 extendible hash (start state, the accesses of each operation, splits with and
-without doubling, and the tiny hash structure line and `--dump` sequence).
+without doubling, and the tiny hash structure line and `--dump` sequence), and
+the B+tree (start state, leaf split and new root, separator routing, lazy
+delete, range scans across leaf links, and the tiny B+tree structure line and
+`--dump` sequence).
 
 ## Layout
 
@@ -103,6 +112,7 @@ include/pageforge/   public headers
   policy_factory.h   name -> policy
   ops.h              operations-file reader (I / G / D / S)
   extendible_hash.h  extendible hash index
+  bplus_tree.h       B+tree index
 src/                 implementations, the `sim` CLI (sim_main.cpp) and the
                      `index_sim` CLI (index_sim_main.cpp)
 tests/               GoogleTest suite
@@ -168,3 +178,31 @@ docs/                arc_tiny_walkthrough.md: ARC's lists after every tiny.trace
   W new bucket, W directory.
 - **Delete** never merges buckets or shrinks the directory (brief, Table 3).
 - See `docs/hash_tiny_walkthrough.md` for the index after every tiny operation.
+
+## Design notes (Part 4)
+
+- **`BPlusTree`** keeps its nodes in a `std::vector<Node>`. Each node has a
+  page id, a leaf flag, sorted keys, child indices (internal nodes) and a
+  next-leaf index (leaves). It uses the same `Touch(page, R|W)` pattern as the
+  hash, so every access goes through `BufferPool::Access()` and into `log()`.
+- **Routing:** the child slot is the number of keys `<= k`
+  (`std::upper_bound`), so a key equal to a separator goes right.
+- **`Descend(key)`** reads (R) every internal node from the root and returns the
+  path. The caller then touches the leaf: R for Get and range scans, W for
+  Insert, and W or R for Delete depending on whether the key is found.
+- **Insert** writes the leaf even when the key is already there, then stops.
+  At 5 keys the leaf splits: the left keeps 3, a new right leaf takes 2 and the
+  old next pointer, and W new leaf. The right leaf's first key is copied up.
+- **`InsertIntoParent`** walks back up the saved path. It does W parent and
+  inserts the separator right after the pointer to the left child. If the
+  parent then has 5 keys, the left keeps 2, the middle key moves up, a new node
+  takes the last 2 keys and 3 children, W new node, and the loop repeats one
+  level up. If the root splits, a new root with one key is made and written
+  last, so page ids follow the order the brief requires (new leaf first, new
+  root last).
+- **Delete** is lazy: no borrowing or merging, so leaves can end up empty. A
+  range scan just passes through an empty leaf, because "every key is <= hi"
+  holds for it.
+- **Range scan** goes to the leaf for `lo`, counts keys in `[lo, hi]`, and
+  follows next-leaf links (R each) until it meets a key above `hi` or runs out
+  of leaves. `range_keys` is the total over all scans.
