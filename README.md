@@ -10,7 +10,7 @@ A C++17 buffer-pool and index simulator (Advanced DBMS project).
 | 2 | Clock, LRU-2, ARC | 25 | **done** |
 | 3 | Extendible hash index | 15 | **done** |
 | 4 | B+tree index | 20 | **done** |
-| 5 | Experiment and report | 25 | pending |
+| 5 | Experiment and report | 25 | **done** |
 
 ## Build
 
@@ -118,6 +118,10 @@ src/                 implementations, the `sim` CLI (sim_main.cpp) and the
 tests/               GoogleTest suite
 traces/              supplied traces and operation files (brief, Section 4)
 expected/            expected --dump page-access sequences for the tiny index files
+scripts/             run_experiments.sh (48 runs), make_graphs.py, build_report.py,
+                     lru2_phase_check.sh
+results/             results.csv and the report graphs
+report/              report.src.html (text), report.html and PageForge_Lite_Report.pdf
 docs/                arc_tiny_walkthrough.md: ARC's lists after every tiny.trace access
                      hash_tiny_walkthrough.md: the hash index after every tiny op
 ```
@@ -207,3 +211,21 @@ docs/                arc_tiny_walkthrough.md: ARC's lists after every tiny.trace
 - **Range scan** goes to the leaf for `lo`, counts keys in `[lo, hi]`, and
   follows next-leaf links (R each) until it meets a key above `hi` or runs out
   of leaves. `range_keys` is the total over all scans.
+
+## Part 5: experiment and report
+
+```bash
+scripts/run_experiments.sh          # 48 runs -> results/results.csv
+python3 scripts/make_graphs.py      # results/fig1..fig3 (needs matplotlib)
+python3 scripts/build_report.py --team "Names"   # report/report.html + PDF (uses Chrome if installed)
+scripts/lru2_phase_check.sh         # LRU-2 on the B+tree lookup phase alone
+```
+
+The report is `report/PageForge_Lite_Report.pdf`. Its text is in
+`report/report.src.html`; the results table is filled in from
+`results/results.csv` when it is built, so the two cannot disagree.
+In short: ARC is best on every index run and ties LRU-2 on
+`scan_pollution`; LRU-2 is best on `zipf_reads` and `mixed` but worst on the
+indexes, because pages from the insert phase take over its pool. The
+recommendations are ARC + extendible hash for the edge device and the
+fast-lookup application, and ARC + B+tree for the analytics user.

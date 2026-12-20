@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PageForge Lite: Experiment and Report</title>
+<style>
+  @page { size: A4; margin: 16mm 17mm 16mm 17mm; }
+  body { font-family: "Charter", "Georgia", serif; font-size: 10pt; line-height: 1.38; color: #191919; }
+  h1 { font-size: 16pt; margin: 0 0 2pt; }
+  h2 { font-size: 11.5pt; margin: 12pt 0 4pt; border-bottom: 0.6pt solid #999; padding-bottom: 2pt; }
+  h3 { font-size: 10pt; margin: 8pt 0 2pt; }
+  p { margin: 0 0 6pt; text-align: justify; }
+  .meta { color: #555; font-size: 9pt; margin-bottom: 8pt; }
+  code { font-family: "Menlo", monospace; font-size: 8.5pt; }
+  figure { margin: 6pt 0 8pt; break-inside: avoid; }
+  figure img { width: 100%; }
+  .tables { display: flex; gap: 10pt; break-inside: avoid; }
+  table { border-collapse: collapse; font-size: 7.6pt; font-family: "Helvetica Neue", Arial, sans-serif; }
+  .tables table { flex: 1; }
+  th, td { padding: 0.8pt 3.5pt; text-align: right; }
+  .tables th, .tables td { white-space: nowrap; }
+  th { border-bottom: 0.8pt solid #333; font-weight: 600; }
+  td:nth-child(-n+3), th:nth-child(-n+3) { text-align: left; }
+  tr.sep td { border-top: 0.5pt solid #bbb; }
+  td.best { font-weight: 700; }
+  caption { caption-side: top; text-align: left; font-weight: 600; font-size: 8.5pt; padding-bottom: 3pt; }
+  .rec { border-collapse: collapse; width: 100%; font-size: 8.6pt; margin: 4pt 0 8pt; }
+  .rec th, .rec td { text-align: left; vertical-align: top; padding: 3pt 5pt; border-bottom: 0.5pt solid #ccc; }
+  .note { font-size: 8.5pt; color: #444; }
+</style>
+</head>
+<body>
+
+<h1>PageForge Lite: Experiment and Report</h1>
+<div class="meta">Advanced DBMS, Part 5 &middot; Team: [names and registration numbers] &middot; Every number below comes from
+<code>scripts/run_experiments.sh</code> and can be reproduced with one command.</div>
+
+<h2>1. Setup</h2>
+<p>The simulator (<code>sim</code>) and the index simulator (<code>index_sim</code>) share one buffer pool and one
+policy interface. Before the experiments, all four policies match Table 5 of the brief on <code>tiny.trace</code>, and
+both tiny index files give the required structure lines (<code>hash,3,4,2,2,1,30</code> and
+<code>btree,3,9,5,1,1,8,56</code>) and match the <code>expected/</code> page-access files line by line. The 42 unit tests
+pass, also under AddressSanitizer. We then ran all four policies at 32 and 128 frames on <code>zipf_reads</code>,
+<code>scan_pollution</code> and <code>mixed</code>, on <code>idx_point</code> with both indexes and on
+<code>idx_range</code> with the B+tree: 48 runs in all (Table 1). Both indexes find the same 3,620 keys on
+<code>idx_point</code>, which cross-checks them against each other.</p>
+
+<h2>2. Results</h2>
+<div class="tables"><table><caption>Table 1a. Buffer-pool traces (24 runs)</caption>
+<tr><th>Workload</th><th>Frames</th><th>Policy</th><th>Hits</th><th>Misses</th><th>Ratio</th><th>WB</th></tr>
+<tr><td>zipf_reads</td><td>32</td><td>LRU</td><td>2,350</td><td>2,650</td><td>0.4700</td><td>0</td></tr>
+<tr><td>zipf_reads</td><td>32</td><td>Clock</td><td>2,249</td><td>2,751</td><td>0.4498</td><td>0</td></tr>
+<tr><td>zipf_reads</td><td>32</td><td>LRU-2</td><td>2,859</td><td>2,141</td><td class="best">0.5718</td><td>0</td></tr>
+<tr><td>zipf_reads</td><td>32</td><td>ARC</td><td>2,771</td><td>2,229</td><td>0.5542</td><td>0</td></tr>
+<tr class="sep"><td>zipf_reads</td><td>128</td><td>LRU</td><td>3,616</td><td>1,384</td><td>0.7232</td><td>0</td></tr>
+<tr><td>zipf_reads</td><td>128</td><td>Clock</td><td>3,565</td><td>1,435</td><td>0.7130</td><td>0</td></tr>
+<tr><td>zipf_reads</td><td>128</td><td>LRU-2</td><td>3,803</td><td>1,197</td><td class="best">0.7606</td><td>0</td></tr>
+<tr><td>zipf_reads</td><td>128</td><td>ARC</td><td>3,705</td><td>1,295</td><td>0.7410</td><td>0</td></tr>
+<tr class="sep"><td>scan_pollution</td><td>32</td><td>LRU</td><td>850</td><td>1,650</td><td>0.3400</td><td>0</td></tr>
+<tr><td>scan_pollution</td><td>32</td><td>Clock</td><td>850</td><td>1,650</td><td>0.3400</td><td>0</td></tr>
+<tr><td>scan_pollution</td><td>32</td><td>LRU-2</td><td>970</td><td>1,530</td><td class="best">0.3880</td><td>0</td></tr>
+<tr><td>scan_pollution</td><td>32</td><td>ARC</td><td>970</td><td>1,530</td><td class="best">0.3880</td><td>0</td></tr>
+<tr class="sep"><td>scan_pollution</td><td>128</td><td>LRU</td><td>850</td><td>1,650</td><td>0.3400</td><td>0</td></tr>
+<tr><td>scan_pollution</td><td>128</td><td>Clock</td><td>850</td><td>1,650</td><td>0.3400</td><td>0</td></tr>
+<tr><td>scan_pollution</td><td>128</td><td>LRU-2</td><td>970</td><td>1,530</td><td class="best">0.3880</td><td>0</td></tr>
+<tr><td>scan_pollution</td><td>128</td><td>ARC</td><td>970</td><td>1,530</td><td class="best">0.3880</td><td>0</td></tr>
+<tr class="sep"><td>mixed</td><td>32</td><td>LRU</td><td>1,711</td><td>3,789</td><td>0.3111</td><td>326</td></tr>
+<tr><td>mixed</td><td>32</td><td>Clock</td><td>1,663</td><td>3,837</td><td>0.3024</td><td>331</td></tr>
+<tr><td>mixed</td><td>32</td><td>LRU-2</td><td>2,277</td><td>3,223</td><td class="best">0.4140</td><td>162</td></tr>
+<tr><td>mixed</td><td>32</td><td>ARC</td><td>2,175</td><td>3,325</td><td>0.3955</td><td>208</td></tr>
+<tr class="sep"><td>mixed</td><td>128</td><td>LRU</td><td>2,475</td><td>3,025</td><td>0.4500</td><td>205</td></tr>
+<tr><td>mixed</td><td>128</td><td>Clock</td><td>2,394</td><td>3,106</td><td>0.4353</td><td>251</td></tr>
+<tr><td>mixed</td><td>128</td><td>LRU-2</td><td>2,872</td><td>2,628</td><td class="best">0.5222</td><td>88</td></tr>
+<tr><td>mixed</td><td>128</td><td>ARC</td><td>2,772</td><td>2,728</td><td>0.5040</td><td>173</td></tr>
+</table>
+<table><caption>Table 1b. Index workloads (24 runs)</caption>
+<tr><th>Workload</th><th>Frames</th><th>Policy</th><th>Hits</th><th>Misses</th><th>Ratio</th><th>WB</th></tr>
+<tr><td>idx_point hash</td><td>32</td><td>LRU</td><td>9,780</td><td>5,052</td><td>0.6594</td><td>2,347</td></tr>
+<tr><td>idx_point hash</td><td>32</td><td>Clock</td><td>9,717</td><td>5,115</td><td>0.6551</td><td>2,347</td></tr>
+<tr><td>idx_point hash</td><td>32</td><td>LRU-2</td><td>9,398</td><td>5,434</td><td>0.6336</td><td>2,653</td></tr>
+<tr><td>idx_point hash</td><td>32</td><td>ARC</td><td>10,082</td><td>4,750</td><td class="best">0.6797</td><td>2,342</td></tr>
+<tr class="sep"><td>idx_point hash</td><td>128</td><td>LRU</td><td>11,299</td><td>3,533</td><td>0.7618</td><td>1,753</td></tr>
+<tr><td>idx_point hash</td><td>128</td><td>Clock</td><td>11,265</td><td>3,567</td><td>0.7595</td><td>1,753</td></tr>
+<tr><td>idx_point hash</td><td>128</td><td>LRU-2</td><td>10,445</td><td>4,387</td><td>0.7042</td><td>1,883</td></tr>
+<tr><td>idx_point hash</td><td>128</td><td>ARC</td><td>11,452</td><td>3,380</td><td class="best">0.7721</td><td>1,734</td></tr>
+<tr class="sep"><td>idx_point B+tree</td><td>32</td><td>LRU</td><td>18,057</td><td>18,602</td><td>0.4926</td><td>3,541</td></tr>
+<tr><td>idx_point B+tree</td><td>32</td><td>Clock</td><td>17,351</td><td>19,308</td><td>0.4733</td><td>3,550</td></tr>
+<tr><td>idx_point B+tree</td><td>32</td><td>LRU-2</td><td>15,240</td><td>21,419</td><td>0.4157</td><td>3,316</td></tr>
+<tr><td>idx_point B+tree</td><td>32</td><td>ARC</td><td>21,002</td><td>15,657</td><td class="best">0.5729</td><td>3,487</td></tr>
+<tr class="sep"><td>idx_point B+tree</td><td>128</td><td>LRU</td><td>27,202</td><td>9,457</td><td>0.7420</td><td>2,769</td></tr>
+<tr><td>idx_point B+tree</td><td>128</td><td>Clock</td><td>26,831</td><td>9,828</td><td>0.7319</td><td>2,797</td></tr>
+<tr><td>idx_point B+tree</td><td>128</td><td>LRU-2</td><td>19,650</td><td>17,009</td><td>0.5360</td><td>2,437</td></tr>
+<tr><td>idx_point B+tree</td><td>128</td><td>ARC</td><td>28,441</td><td>8,218</td><td class="best">0.7758</td><td>2,700</td></tr>
+<tr class="sep"><td>idx_range B+tree</td><td>32</td><td>LRU</td><td>12,196</td><td>14,009</td><td>0.4654</td><td>3,542</td></tr>
+<tr><td>idx_range B+tree</td><td>32</td><td>Clock</td><td>11,766</td><td>14,439</td><td>0.4490</td><td>3,551</td></tr>
+<tr><td>idx_range B+tree</td><td>32</td><td>LRU-2</td><td>10,503</td><td>15,702</td><td>0.4008</td><td>3,316</td></tr>
+<tr><td>idx_range B+tree</td><td>32</td><td>ARC</td><td>14,109</td><td>12,096</td><td class="best">0.5384</td><td>3,487</td></tr>
+<tr class="sep"><td>idx_range B+tree</td><td>128</td><td>LRU</td><td>17,933</td><td>8,272</td><td>0.6843</td><td>2,771</td></tr>
+<tr><td>idx_range B+tree</td><td>128</td><td>Clock</td><td>17,626</td><td>8,579</td><td>0.6726</td><td>2,801</td></tr>
+<tr><td>idx_range B+tree</td><td>128</td><td>LRU-2</td><td>13,819</td><td>12,386</td><td>0.5273</td><td>2,435</td></tr>
+<tr><td>idx_range B+tree</td><td>128</td><td>ARC</td><td>19,106</td><td>7,099</td><td class="best">0.7291</td><td>2,702</td></tr>
+</table></div>
+<p class="note">Ratio = hit ratio, best in each group in bold. WB = write-backs; they are 0 on <code>zipf_reads</code> and <code>scan_pollution</code> because they contain only reads.</p>
+
+<figure><img src="../results/fig1_trace_hit_ratio.png" alt="Hit ratio by policy on zipf_reads, scan_pollution and mixed at 32 and 128 frames"></figure>
+<figure><img src="../results/fig2_index_hit_ratio.png" alt="Hit ratio by policy on idx_point with hash and B+tree and on idx_range with B+tree, at 32 and 128 frames"></figure>
+<figure><img src="../results/fig3_hash_vs_btree.png" alt="Misses for hash and B+tree on idx_point by policy, at 32 and 128 frames"></figure>
+
+<h2>3. Why each policy wins or loses</h2>
+
+<p><b>LRU</b> is in the middle everywhere. On <code>zipf_reads</code> it treats a page read once the same as a hot page,
+so every burst of cold reads pushes hot pages out: 0.47 at 32 frames against 0.57 for LRU-2. On
+<code>scan_pollution</code> it shows classic <i>scan pollution</i>. Each round's 300-page scan is larger than the pool
+at both sizes, so it flushes all 30 hot pages, and the next round pays 30 misses again. This is why its hit ratio is
+0.34 at both 32 and 128 frames: extra memory does not help until the pool holds the whole scan. On <code>mixed</code>
+the 60-page scans do the same to the Zipf pages. On the indexes LRU does well (0.74 on the B+tree at 128 frames)
+because the <i>root and upper levels of the B+tree stay hot</i>: every operation touches them, so they are always the
+most recent pages. LRU also follows the switch from the insert phase to the lookup phase at once, which matters below.</p>
+
+<p><b>Clock</b> approximates LRU with one reference bit per frame and is never ahead of it (0 to 2 points behind).
+One bit cannot order the pages that were all referenced since the last sweep; when a sweep clears every bit, Clock
+evicts in frame order, like FIFO. It suffers the same scan pollution as LRU, with exactly the same 850 hits on
+<code>scan_pollution</code>. Because it sometimes evicts a hot page that LRU would keep, it also writes back more
+on <code>mixed</code> (251 against 205 at 128 frames). It is the cheapest policy, not the most accurate one.</p>
+
+<p><b>LRU-2</b> is the best policy on the plain traces: 0.57/0.76 on <code>zipf_reads</code> and 0.41/0.52 on
+<code>mixed</code> at 32/128 frames. A page with fewer than two accesses is evicted first, so a page that is <i>read
+once and then forgotten</i>, whether a cold Zipf page or a scan page, never displaces a page with a history. On
+<code>scan_pollution</code> it keeps all 30 hot pages through every scan and gets 970 hits, the most any policy
+reached. It also holds dirty hot pages longest, giving the fewest write-backs on <code>mixed</code> (88 at 128 frames
+against 205 for LRU). But it is the <i>worst</i> policy on every index run, down to 0.54 on the B+tree at 128 frames.
+The cause is the change of phase. After the 2,000 inserts, every resident page has two accesses. In the lookup phase,
+a newly loaded page has only one access, so it is the first victim at the next miss. Because the rules delete history
+on eviction, a hot leaf can never build up its second access unless it is hit before the next miss. The pool stays
+frozen on pages from the insert phase. <code>scripts/lru2_phase_check.sh</code> confirms this. If we replay only the
+lookup phase of <code>idx_point</code> on the B+tree, starting from an empty pool, LRU-2 becomes the <i>best</i>
+policy (0.80, against 0.79 for ARC and 0.75 for LRU).</p>
+
+<p><b>ARC</b> is never the worst and is the most consistent. It is best on every index run (hash 0.68/0.77, B+tree
+0.57/0.78, range 0.54/0.73). It also ties LRU-2 exactly on <code>scan_pollution</code> (970 hits): scan pages enter
+T1 and leave from T1, while the hot pages sit in T2, where a scan cannot reach them. It handles the insert-to-lookup
+switch that defeats LRU-2. Pages seen once still enter T1, and a hit in the ghost lists B1 or B2 moves the target size
+<i>p</i> towards whichever side is losing. On <code>zipf_reads</code> and <code>mixed</code> it is 1.5 to 2 points
+behind LRU-2, because it gives part of the cache to T1 for recency, and on a stable skew those pages are mostly
+one-off reads.</p>
+
+<h2>4. Hash against B+tree</h2>
+<p>A lookup in the extendible hash costs two page accesses: the directory and one bucket. A lookup in the B+tree reads
+one node per level, and the tree reached height 6 with nodes of at most 4 keys, so it costs six. For the same 6,000
+operations of <code>idx_point</code>, the hash makes 14,832 accesses and the B+tree 36,659, 2.5 times as many. The
+hash creates 711 pages (a directory that doubled 11 times to global depth 12, and 710 buckets after 708 splits). The
+B+tree creates 936 (682 leaves and 254 internal nodes). Hit ratios look similar at 128 frames (ARC: 0.77 hash, 0.78
+B+tree), but that is because the B+tree's upper levels hit on every lookup. What costs I/O is misses, and the B+tree
+has 2.4 times as many (8,218 against 3,380 with ARC, Figure 3). Only the B+tree can answer range scans. Its leaves
+hold keys in sorted order and are linked, so a scan descends once and walks the leaves until it passes
+<i>hi</i>: the 20 scans in <code>idx_range</code> returned 4,112 keys. The hash takes the low bits of the key, which
+spreads neighbouring keys over different buckets and keeps no order, so a range would have to read every bucket.</p>
+
+<h2>5. Recommendations</h2>
+<table class="rec">
+<tr><th style="width:16%">Client</th><th style="width:15%">Choice</th><th>Reason and cost</th></tr>
+<tr><td><b>Edge device</b><br>32 frames</td><td>ARC + extendible hash</td>
+<td>ARC is best on <code>idx_point</code> (0.68, 4,750 misses) and 1.8 points behind LRU-2 on <code>zipf_reads</code>,
+while LRU-2 drops to 0.63 on the index. The hash needs 2 accesses per lookup and has a third of the B+tree's misses.
+<i>Cost:</i> ARC tracks up to 2c = 64 page IDs (32 resident and 32 ghosts) in four lists plus a hash map. That is a
+few kilobytes, with O(1) work per access. If even that is too much, Clock needs one bit per frame, but it loses 2.5 points on
+<code>idx_point</code> and 10 on <code>zipf_reads</code>. The hash directory grows to 4,096 entries at depth 12, which is the larger memory cost on this device.</td></tr>
+<tr><td><b>Fast-lookup application</b><br>128 frames</td><td>ARC + extendible hash</td>
+<td>LRU-2 wins the plain traces by 2 points (0.76 against 0.74 on <code>zipf_reads</code>, 0.52 against 0.50 on
+<code>mixed</code>), but it loses 7 points on the hash and 24 on the B+tree when lookups follow a load phase. A real
+application always has such phases. ARC is best on both index runs, and with the hash it has the fewest misses on
+<code>idx_point</code> (3,380). <i>Cost:</i> up to 256 tracked IDs (128 ghosts) and O(1) list moves per access. LRU-2 would need two
+timestamps per page and an ordered set, which is O(log n) per access.</td></tr>
+<tr><td><b>Analytics user</b><br>128 frames</td><td>ARC + B+tree</td>
+<td>Only the B+tree answers range scans. ARC keeps the hot pages through the long scans of
+<code>scan_pollution</code> (970 hits, tied with LRU-2) and is best on <code>idx_range</code> (0.73 against 0.68 for
+LRU and 0.53 for LRU-2). <i>Cost:</i> the same ARC metadata as above, and 6 node reads per lookup in the B+tree.</td></tr>
+</table>
+<p>The three clients differ more in the index they need than in the policy. ARC wins or comes within 2 points
+everywhere, because it is the only policy that resists scans and also adapts when the workload changes. The choice
+that really conflicts is the index: the hash is cheaper for point lookups, but it cannot serve the analytics client
+at all.</p>
+
+<h2>6. Limitation</h2>
+<p>The simulation ignores time and disk speed. Every miss counts as one unit, whether it is a random read or the next
+block of a sequential scan, which a real disk or SSD reads much faster. A write-back costs nothing extra, although it
+is a second I/O. So the analytics numbers overstate the cost of scans, and the policies that write back less (LRU-2 on
+<code>mixed</code>) are undervalued. Two simplifications also favour the hash. Its directory is one page even at
+4,096 entries, and the B+tree nodes hold only 4 keys, so the tree is 6 levels deep. With real page sizes the tree would
+be 2 or 3 levels deep, and the gap in accesses per lookup would be much smaller.</p>
+
+<h2>7. Reproducing the results</h2>
+<p>From a clean checkout: <code>cmake -S . -B build &amp;&amp; cmake --build build -j</code>, then
+<code>scripts/run_experiments.sh</code> (writes <code>results/results.csv</code> and checks that it holds 48 runs),
+<code>python3 scripts/make_graphs.py</code> (Figures 1 to 3, needs matplotlib) and
+<code>python3 scripts/build_report.py</code> (this report, with Table 1 filled in from the CSV).
+<code>scripts/lru2_phase_check.sh</code> reruns the LRU-2 lookup-phase check from Section 3. The page-access
+counts of the tiny index files can be checked against <code>expected/</code> with <code>index_sim ... --dump</code>.</p>
+
+</body>
+</html>
